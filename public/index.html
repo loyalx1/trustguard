@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrustGuard — 24/7 Negative Review Alerts & AI Policy Checker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="logo">🛡️</span>
+        <div>
+          <h1>TrustGuard</h1>
+          <p class="subtitle">24/7 Trustpilot 1–3★ Monitor & AI Policy Checker</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="runMonitorBtn" class="btn btn-secondary">⚡ Run 24/7 Check Now</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Stats Row -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Monitored Pages</span>
+        <strong id="statMonitors" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">1–3★ Reviews Caught</span>
+        <strong id="statReviews" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">High Removal Chance</span>
+        <strong id="statHighRisk" class="stat-value highlight">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Alerts Dispatched</span>
+        <strong id="statAlerts" class="stat-value">0</strong>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <!-- Direct Review Link Checker -->
+      <section class="card">
+        <h2>🔍 Direct Review Link Checker (AI Engine)</h2>
+        <p class="muted">Paste any Trustpilot review link to check if it violates Trustpilot guidelines and get a ready-to-paste dispute note.</p>
+
+        <form id="linkCheckForm" class="stack">
+          <label>
+            Trustpilot Review URL
+            <input type="url" id="reviewUrlInput" placeholder="https://www.trustpilot.com/reviews/..." />
+          </label>
+
+          <details id="manualFallbackBox">
+            <summary>Or paste review text manually (if URL is blocked/private)</summary>
+            <div class="stack" style="margin-top: 10px;">
+              <div class="row">
+                <label style="flex: 1;">
+                  Star Rating
+                  <select id="manualRating">
+                    <option value="1">1 ★</option>
+                    <option value="2">2 ★</option>
+                    <option value="3">3 ★</option>
+                  </select>
+                </label>
+                <label style="flex: 2;">
+                  Reviewer Name
+                  <input type="text" id="manualReviewer" placeholder="e.g. John D." />
+                </label>
+              </div>
+              <label>
+                Review Text
+                <textarea id="manualText" rows="3" placeholder="Paste the 1-3 star review text here..."></textarea>
+              </label>
+            </div>
+          </details>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="saveToTracker" checked />
+            Save result to Tracked Reviews dashboard
+          </label>
+
+          <button type="submit" class="btn btn-primary" id="analyzeBtn">Analyze Review with AI</button>
+        </form>
+
+        <div id="linkResult" class="result-box hidden"></div>
+      </section>
+
+      <!-- 24/7 Negative Review Monitor Setup -->
+      <section class="card">
+        <h2>📡 24/7 Negative Review Monitor (1–3★ Only)</h2>
+        <p class="muted">Add your Trustpilot business page. Our agent checks 24/7 and sends instant alerts when any 1–3★ review is posted.</p>
+
+        <form id="monitorForm" class="stack">
+          <label>
+            Business Name
+            <input type="text" id="bizName" placeholder="e.g. Acme Store" required />
+          </label>
+          <label>
+            Trustpilot Business Page URL
+            <input type="url" id="bizUrl" placeholder="https://www.trustpilot.com/review/acmestore.com" required />
+          </label>
+          <div class="row">
+            <label style="flex: 1;">
+              Alert Email (Optional)
+              <input type="email" id="alertEmail" placeholder="owner@acmestore.com" />
+            </label>
+            <label style="flex: 1;">
+              Slack Webhook URL (Optional)
+              <input type="url" id="slackWebhook" placeholder="https://hooks.slack.com/services/..." />
+            </label>
+          </div>
+          <div class="stars-filter">
+            <span>Alert on:</span>
+            <label><input type="checkbox" class="star-cb" value="1" checked /> 1★</label>
+            <label><input type="checkbox" class="star-cb" value="2" checked /> 2★</label>
+            <label><input type="checkbox" class="star-cb" value="3" checked /> 3★</label>
+          </div>
+          <button type="submit" class="btn btn-primary">Start 24/7 Monitoring</button>
+        </form>
+
+        <div id="monitorsList" class="monitors-list"></div>
+      </section>
+    </div>
+
+    <!-- Tracked Reviews Dashboard -->
+    <section class="card">
+      <div class="card-header">
+        <h2>📋 Tracked 1–3★ Reviews & Dispute Status</h2>
+        <select id="statusFilter">
+          <option value="ALL">All Statuses</option>
+          <option value="New">New</option>
+          <option value="Flagged">Flagged</option>
+          <option value="Waiting on Proof">Waiting on Proof</option>
+          <option value="Removed">Removed</option>
+          <option value="Replied">Replied</option>
+        </select>
+      </div>
+      <div id="reviewsTableWrap" class="reviews-list"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

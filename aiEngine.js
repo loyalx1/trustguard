@@ -1,0 +1,112 @@
+/**
+ * AI Policy Analysis Engine
+ * Evaluates 1-3 star Trustpilot reviews against Trustpilot's official guidelines.
+ * Uses OpenAI API if OPENAI_API_KEY is set, otherwise uses a deterministic rule-based fallback.
+ */
+
+const SYSTEM_PROMPT = `You are a Trustpilot Policy & Reputation Specialist.
+Analyze the given customer review (1-3 stars) against Trustpilot's official guidelines for removal:
+1. "No genuine experience": Reviewer was never a customer, competitor attack, or no verifiable transaction.
+2. "Spam or promotional": Contains ads, promo links, gibberish, or bot-like text.
+3. "Harmful or illegal": Hate speech, threats, harassment, or defamatory accusations without basis.
+4. "Personal information": Exposes full names of non-public staff, phone numbers, emails, or addresses.
+5. "Wrong company": Review is clearly meant for a different business.
+
+Return ONLY valid JSON with these exact keys:
+{
+  "violation_likelihood": "High" | "Medium" | "Low",
+  "policy_category": "No genuine experience" | "Spam or promotional" | "Harmful or illegal" | "Personal information" | "Wrong company" | "None",
+  "reasoning": "1-2 sentence explanation",
+  "dispute_draft": "Factual, polite, policy-compliant note ready to paste into Trustpilot's flag form (or empty string if Low/None)",
+  "reply_draft": "Calm, professional, brand-safe public reply to the customer"
+}`;
+
+async function analyzeWithOpenAI(reviewText, rating, reviewerName) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return null;
+
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      temperature: 0.2,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        {
+          role: 'user',
+          content: `Rating: ${rating} stars\nReviewer: ${reviewerName || 'Anonymous'}\nReview Text:\n"""${reviewText}"""`
+        }
+      ]
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`OpenAI API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  const content = data.choices?.[0]?.message?.content;
+  return JSON.parse(content);
+}
+
+function analyzeWithRules(reviewText, rating, reviewerName) {
+  const text = (reviewText || '').toLowerCase();
+
+  let violation_likelihood = 'Low';
+  let policy_category = 'None';
+  let reasoning = 'This appears to be a genuine customer complaint about their experience. It likely does not qualify for removal.';
+  let dispute_draft = '';
+
+  if (/http:\/\/|https:\/\/|www\.|buy now|promo code|discount code|whatsapp me|telegram/i.test(text)) {
+    violation_likelihood = 'High';
+    policy_category = 'Spam or promotional';
+    reasoning = 'The review contains external links or promotional/spam content, which violates Trustpilot guidelines.';
+    dispute_draft = 'This review contains promotional links/spam content unrelated to a genuine customer experience, violating Trustpilot’s guidelines on promotional material.';
+  } else if (/\b(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(text)) {
+    violation_likelihood = 'High';
+    policy_category = 'Personal information';
+    reasoning = 'The review appears to expose private contact details (phone number or email), which violates Trustpilot privacy rules.';
+    dispute_draft = 'This review discloses personal/private contact information in violation of Trustpilot’s privacy and personal data guidelines. Please remove or redact.';
+  } else if (/scam|fraud|thief|criminals|idiot|stupid|fake company|money laundering/i.test(text)) {
+    violation_likelihood = 'Medium';
+    policy_category = 'Harmful or illegal';
+    reasoning = 'The review uses defamatory accusations or abusive language rather than describing a factual service experience.';
+    dispute_draft = 'This review contains defamatory accusations and abusive language without factual basis. We request a review under Trustpilot’s harmful/defamatory content guidelines.';
+  } else if (/never bought|never ordered|wrong company|not this store|competitor/i.test(text) || text.length < 20) {
+    violation_likelihood = 'Medium';
+    policy_category = 'No genuine experience';
+    reasoning = 'The review lacks specific transaction details or indicates the reviewer may not have had a genuine experience with your business.';
+    dispute_draft = 'We have no record of this reviewer in our order/customer system and the review lacks verifiable experience details. We request verification via Trustpilot’s Find Reviewer tool.';
+  }
+
+  const name = reviewerName || 'there';
+  const reply_draft =
+    violation_likelihood === 'High'
+      ? `Hi ${name}, we take feedback seriously, but we could not locate any order or interaction matching this review. Please contact our support team with your order number so we can look into this.`
+      : `Hi ${name}, thank you for sharing your feedback. We’re sorry to hear your experience didn’t meet expectations (${rating}★). Please reach out to our support team with your order details so we can make this right.`;
+
+  return {
+    violation_likelihood,
+    policy_category,
+    reasoning,
+    dispute_draft,
+    reply_draft
+  };
+}
+
+async function analyzeReview({ reviewText, rating, reviewerName }) {
+  try {
+    const aiResult = await analyzeWithOpenAI(reviewText, rating, reviewerName);
+    if (aiResult) return { ...aiResult, engine: 'openai' };
+  } catch (err) {
+    console.warn('OpenAI fallback triggered:', err.message);
+  }
+  return { ...analyzeWithRules(reviewText, rating, reviewerName), engine: 'rule-engine' };
+}
+
+module.exports = { analyzeReview };
