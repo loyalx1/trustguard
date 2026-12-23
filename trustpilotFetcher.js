@@ -6,15 +6,36 @@ const HEADERS = {
   'Accept-Language': 'en-US,en;q=0.9'
 };
 
+async function fetchHtml(url) {
+  const scrapingBeeKey = process.env.SCRAPINGBEE_API_KEY;
+  const zenRowsKey = process.env.ZENROWS_API_KEY;
+
+  if (scrapingBeeKey) {
+    const apiUrl = `https://app.scrapingbee.com/api/v1/?api_key=${encodeURIComponent(scrapingBeeKey)}&url=${encodeURIComponent(url)}&render_js=false`;
+    const res = await fetch(apiUrl);
+    if (!res.ok) throw new Error(`ScrapingBee error (HTTP ${res.status})`);
+    return await res.text();
+  }
+
+  if (zenRowsKey) {
+    const apiUrl = `https://api.zenrows.com/v1/?apikey=${encodeURIComponent(zenRowsKey)}&url=${encodeURIComponent(url)}`;
+    const res = await fetch(apiUrl);
+    if (!res.ok) throw new Error(`ZenRows error (HTTP ${res.status})`);
+    return await res.text();
+  }
+
+  const res = await fetch(url, { headers: HEADERS });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch page (HTTP ${res.status}). Add SCRAPINGBEE_API_KEY or ZENROWS_API_KEY in .env to bypass Trustpilot bot protection.`);
+  }
+  return await res.text();
+}
+
 /**
  * Fetch a single Trustpilot review from its direct URL (e.g. https://www.trustpilot.com/reviews/...)
  */
 async function fetchSingleReview(reviewUrl) {
-  const res = await fetch(reviewUrl, { headers: HEADERS });
-  if (!res.ok) {
-    throw new Error(`Failed to fetch review page (HTTP ${res.status})`);
-  }
-  const html = await res.text();
+  const html = await fetchHtml(reviewUrl);
   const $ = cheerio.load(html);
 
   // Try Next.js __NEXT_DATA__ first (most reliable on Trustpilot)
@@ -68,11 +89,7 @@ async function fetchBusinessNegativeReviews(businessUrl) {
     ? `${businessUrl}&stars=1&stars=2&stars=3`
     : `${businessUrl}?stars=1&stars=2&stars=3`;
 
-  const res = await fetch(url, { headers: HEADERS });
-  if (!res.ok) {
-    throw new Error(`Failed to fetch business page (HTTP ${res.status})`);
-  }
-  const html = await res.text();
+  const html = await fetchHtml(url);
   const $ = cheerio.load(html);
 
   const nextDataRaw = $('#__NEXT_DATA__').html();
