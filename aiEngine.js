@@ -85,10 +85,23 @@ function analyzeWithRules(reviewText, rating, reviewerName) {
   }
 
   const name = reviewerName || 'there';
-  const reply_draft =
-    violation_likelihood === 'High'
-      ? `Hi ${name}, we take feedback seriously, but we could not locate any order or interaction matching this review. Please contact our support team with your order number so we can look into this.`
-      : `Hi ${name}, thank you for sharing your feedback. We’re sorry to hear your experience didn’t meet expectations. Please reach out to our support team with your order details so we can make this right.`;
+  let reply_draft = '';
+
+  if (violation_likelihood === 'High') {
+    reply_draft = `Hi ${name}, we take feedback seriously, but we could not locate any order or interaction matching this review. Please contact our support team with your order number so we can look into this.`;
+  } else if (/ship|deliver|late|delay|arrive|tracking|package|courier/i.test(text)) {
+    reply_draft = `Hi ${name}, we’re sorry to hear about the shipping delay and the frustration it caused. We’d like to check your tracking details right away—please reach out to our support team with your order number so we can resolve this for you.`;
+  } else if (/refund|money back|charge|billing|cancel|subscription|overcharg/i.test(text)) {
+    reply_draft = `Hi ${name}, we apologize for the trouble with your billing or refund request. We want to get this sorted out quickly—please contact our support team with your order or account details so we can review the transaction.`;
+  } else if (/broken|defect|quality|damage|cheap|doesn't work|not working|poor quality/i.test(text)) {
+    reply_draft = `Hi ${name}, we’re sorry the product didn’t arrive in the condition or quality you expected. Please send our support team your order number (and a quick photo if possible) so we can arrange a replacement or resolution.`;
+  } else if (/support|service|rude|no reply|ignored|response|staff|agent/i.test(text)) {
+    reply_draft = `Hi ${name}, thank you for bringing this to our attention. We’re sorry your experience with our support team fell short of our standards. Please reach out again with your ticket or order number so a senior team member can assist you directly.`;
+  } else if (/login|account|app|website|bug|error|crash/i.test(text)) {
+    reply_draft = `Hi ${name}, we’re sorry you ran into technical issues with your account or our platform. Please contact our support team with the email on your account so we can troubleshoot and get this working for you.`;
+  } else {
+    reply_draft = `Hi ${name}, thank you for sharing your honest feedback. We’re sorry your experience didn’t meet expectations, and we’d appreciate the chance to look into what went wrong. Please reach out to our support team with your order details.`;
+  }
 
   return {
     violation_likelihood,
