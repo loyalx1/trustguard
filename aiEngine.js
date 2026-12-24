@@ -66,29 +66,29 @@ function analyzeWithRules(reviewText, rating, reviewerName) {
     violation_likelihood = 'High';
     policy_category = 'Spam or promotional';
     reasoning = 'The review contains external links or promotional/spam content, which violates Trustpilot guidelines.';
-    dispute_draft = 'This review contains promotional links/spam content unrelated to a genuine customer experience, violating Trustpilot’s guidelines on promotional material.';
+    dispute_draft = 'Under Trustpilot’s Guidelines for Reviewers (Spam & Promotional Content), reviews must reflect a genuine service experience and may not include external URLs, advertisements, or solicitation. This post contains promotional/spam links unrelated to a real transaction. We request immediate removal.';
   } else if (/\b(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(text)) {
     violation_likelihood = 'High';
     policy_category = 'Personal information';
     reasoning = 'The review appears to expose private contact details (phone number or email), which violates Trustpilot privacy rules.';
-    dispute_draft = 'This review discloses personal/private contact information in violation of Trustpilot’s privacy and personal data guidelines. Please remove or redact.';
+    dispute_draft = 'Under Trustpilot’s Privacy & Personal Information policy, reviewers are prohibited from publishing private contact details (such as phone numbers or email addresses). This review exposes personal data and poses a privacy risk. We request removal or redaction of the personal information.';
   } else if (/scam|fraud|thief|criminals|idiot|stupid|fake company|money laundering/i.test(text)) {
     violation_likelihood = 'Medium';
     policy_category = 'Harmful or illegal';
     reasoning = 'The review uses defamatory accusations or abusive language rather than describing a factual service experience.';
-    dispute_draft = 'This review contains defamatory accusations and abusive language without factual basis. We request a review under Trustpilot’s harmful/defamatory content guidelines.';
+    dispute_draft = 'Under Trustpilot’s Harmful, Illegal, or Defamatory Content guidelines, reviews may not contain unsubstantiated criminal accusations, hate speech, or personal abuse. This review uses defamatory/abusive language without factual transaction details. Please escalate to Content Integrity for review.';
   } else if (/never bought|never ordered|wrong company|not this store|competitor/i.test(text) || text.length < 20) {
     violation_likelihood = 'Medium';
     policy_category = 'No genuine experience';
     reasoning = 'The review lacks specific transaction details or indicates the reviewer may not have had a genuine experience with your business.';
-    dispute_draft = 'We have no record of this reviewer in our order/customer system and the review lacks verifiable experience details. We request verification via Trustpilot’s Find Reviewer tool.';
+    dispute_draft = 'Under Trustpilot’s Genuine Experience requirement, a reviewer must have had a verifiable interaction with our business. We have checked our order and support records and found no matching customer or transaction. We request that Trustpilot initiate "Find Reviewer" verification and remove the review if no proof of experience is provided.';
   }
 
   const name = reviewerName || 'there';
   const reply_draft =
     violation_likelihood === 'High'
       ? `Hi ${name}, we take feedback seriously, but we could not locate any order or interaction matching this review. Please contact our support team with your order number so we can look into this.`
-      : `Hi ${name}, thank you for sharing your feedback. We’re sorry to hear your experience didn’t meet expectations (${rating}★). Please reach out to our support team with your order details so we can make this right.`;
+      : `Hi ${name}, thank you for sharing your feedback. We’re sorry to hear your experience didn’t meet expectations. Please reach out to our support team with your order details so we can make this right.`;
 
   return {
     violation_likelihood,

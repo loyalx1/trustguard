@@ -9,9 +9,27 @@ async function fetchDashboard() {
   document.getElementById('statHighRisk').textContent = data.stats.high_removal_chance;
   document.getElementById('statAlerts').textContent = data.stats.alerts_sent;
 
+  populatePageFilter(data.monitors);
   renderMonitors(data.monitors);
   allReviews = data.reviews;
   renderReviews();
+}
+
+function populatePageFilter(monitors) {
+  const select = document.getElementById('pageFilter');
+  const current = select.value;
+  select.innerHTML =
+    '<option value="ALL">All Pages</option><option value="DIRECT">Direct Link Checks</option>' +
+    monitors.map((m) => `<option value="${m.id}">${escapeHtml(m.business_name)}</option>`).join('');
+  if (Array.from(select.options).some((o) => o.value === current)) {
+    select.value = current;
+  }
+}
+
+function selectPageFeed(monitorId) {
+  document.getElementById('pageFilter').value = monitorId;
+  renderReviews();
+  document.getElementById('reviewsTableWrap').scrollIntoView({ behavior: 'smooth' });
 }
 
 function renderMonitors(monitors) {
@@ -36,7 +54,10 @@ function renderMonitors(monitors) {
           </div>
           ${m.last_error ? `<div style="color:#fca5a5;font-size:12px;">Note: ${escapeHtml(m.last_error)}</div>` : ''}
         </div>
-        <button class="btn btn-secondary btn-sm" onclick="deleteMonitor('${m.id}')">Remove</button>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-secondary btn-sm" onclick="selectPageFeed('${m.id}')">View Feed</button>
+          <button class="btn btn-secondary btn-sm" onclick="deleteMonitor('${m.id}')">Remove</button>
+        </div>
       </div>
     `
     )
@@ -44,9 +65,18 @@ function renderMonitors(monitors) {
 }
 
 function renderReviews() {
-  const filter = document.getElementById('statusFilter').value;
+  const pageFilter = document.getElementById('pageFilter').value;
+  const statusFilter = document.getElementById('statusFilter').value;
   const wrap = document.getElementById('reviewsTableWrap');
-  const filtered = filter === 'ALL' ? allReviews : allReviews.filter((r) => r.status === filter);
+
+  const filtered = allReviews.filter((r) => {
+    const matchesPage =
+      pageFilter === 'ALL' ||
+      (pageFilter === 'DIRECT' && !r.monitor_id) ||
+      r.monitor_id === pageFilter;
+    const matchesStatus = statusFilter === 'ALL' || r.status === statusFilter;
+    return matchesPage && matchesStatus;
+  });
 
   if (!filtered.length) {
     wrap.innerHTML = '<p class="muted">No 1–3★ reviews tracked yet.</p>';
@@ -177,6 +207,7 @@ document.getElementById('runMonitorBtn').addEventListener('click', async () => {
   btn.textContent = '⚡ Run 24/7 Check Now';
 });
 
+document.getElementById('pageFilter').addEventListener('change', renderReviews);
 document.getElementById('statusFilter').addEventListener('change', renderReviews);
 
 async function deleteMonitor(id) {

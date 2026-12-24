@@ -131,14 +131,20 @@
     <section class="card">
       <div class="card-header">
         <h2>📋 Tracked 1–3★ Reviews & Dispute Status</h2>
-        <select id="statusFilter">
-          <option value="ALL">All Statuses</option>
-          <option value="New">New</option>
-          <option value="Flagged">Flagged</option>
-          <option value="Waiting on Proof">Waiting on Proof</option>
-          <option value="Removed">Removed</option>
-          <option value="Replied">Replied</option>
-        </select>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <select id="pageFilter">
+            <option value="ALL">All Pages</option>
+            <option value="DIRECT">Direct Link Checks</option>
+          </select>
+          <select id="statusFilter">
+            <option value="ALL">All Statuses</option>
+            <option value="New">New</option>
+            <option value="Flagged">Flagged</option>
+            <option value="Waiting on Proof">Waiting on Proof</option>
+            <option value="Removed">Removed</option>
+            <option value="Replied">Replied</option>
+          </select>
+        </div>
       </div>
       <div id="reviewsTableWrap" class="reviews-list"></div>
     </section>
