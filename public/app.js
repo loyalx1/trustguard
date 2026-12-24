@@ -261,6 +261,13 @@ async function copyDraft(key, btn) {
   }, 1500);
 }
 
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-copy]');
+  if (btn) {
+    copyFromBtn(btn);
+  }
+});
+
 async function copyFromBtn(btn) {
   const text = btn.dataset.copy || '';
   try {
