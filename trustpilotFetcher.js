@@ -87,10 +87,13 @@ async function fetchSingleReview(reviewUrl) {
 /**
  * Fetch recent 1-3 star reviews from a Trustpilot business page (e.g. https://www.trustpilot.com/review/example.com)
  */
-async function fetchBusinessNegativeReviews(businessUrl) {
-  const url = businessUrl.includes('?')
-    ? `${businessUrl}&stars=1&stars=2&stars=3`
-    : `${businessUrl}?stars=1&stars=2&stars=3`;
+async function fetchBusinessNegativeReviews(businessUrl, alertStars = [1, 2, 3]) {
+  const includeAll = alertStars.includes(4) || alertStars.includes(5);
+  const url = includeAll
+    ? businessUrl
+    : businessUrl.includes('?')
+      ? `${businessUrl}&stars=1&stars=2&stars=3`
+      : `${businessUrl}?stars=1&stars=2&stars=3`;
 
   const html = await fetchHtml(url);
   const $ = cheerio.load(html);
@@ -101,7 +104,7 @@ async function fetchBusinessNegativeReviews(businessUrl) {
       const nextData = JSON.parse(nextDataRaw);
       const reviews = nextData?.props?.pageProps?.reviews || [];
       return reviews
-        .filter((r) => r.rating >= 1 && r.rating <= 3)
+        .filter((r) => alertStars.includes(r.rating))
         .map((r) => ({
           review_id: r.id,
           reviewer_name: r.consumer?.displayName || 'Anonymous',

@@ -52,7 +52,7 @@ function renderMonitors(monitors) {
           </div>
           <div class="muted">${escapeHtml(m.business_url)}</div>
           <div class="muted">
-            Stars: ${(m.alert_stars || [1, 2, 3]).map((s) => s + '★').join(', ')}
+            Stars: ${(m.alert_stars || [1, 2, 3]).length === 5 ? 'Any review (1–5 stars)' : (m.alert_stars || [1, 2, 3]).map((s) => (s === 1 ? '1 star' : `${s} stars`)).join(', ')}
             ${m.slack_webhook ? ' • Slack' : ''}
             ${m.alert_email ? ' • Email' : ''}
             ${m.telegram_chat_id ? ' • Telegram' : ''}
@@ -186,7 +186,10 @@ document.getElementById('linkCheckForm').addEventListener('submit', async (e) =>
 
 document.getElementById('monitorForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const alert_stars = Array.from(document.querySelectorAll('.star-cb:checked')).map((cb) => Number(cb.value));
+  const allStars = document.getElementById('alertAllStars').checked;
+  const alert_stars = allStars
+    ? [1, 2, 3, 4, 5]
+    : Array.from(document.querySelectorAll('.star-cb:checked')).map((cb) => Number(cb.value));
 
   await fetch('/api/monitors', {
     method: 'POST',

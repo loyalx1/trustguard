@@ -159,7 +159,8 @@ async function runMonitorCycle() {
     if (!monitor.active) continue;
 
     try {
-      const fetchedReviews = await fetchBusinessNegativeReviews(monitor.business_url);
+      const allowedStars = monitor.alert_stars || [1, 2, 3];
+      const fetchedReviews = await fetchBusinessNegativeReviews(monitor.business_url, allowedStars);
       monitor.last_checked = new Date().toISOString();
       monitor.last_error = null;
 
