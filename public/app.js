@@ -116,13 +116,13 @@ function renderReviews() {
           r.dispute_draft
             ? `<div class="draft-box">
                 <strong>Dispute Note:</strong> ${escapeHtml(r.dispute_draft)}
-                <button class="btn btn-secondary btn-sm" style="margin-left:8px;" onclick="copyText(${JSON.stringify(r.dispute_draft)})">Copy</button>
+                <button type="button" class="btn btn-secondary btn-sm" style="margin-left:8px;" data-copy="${escapeHtml(r.dispute_draft)}">Copy</button>
               </div>`
             : ''
         }
         <div class="draft-box">
           <strong>Suggested Public Reply:</strong> ${escapeHtml(r.reply_draft)}
-          <button class="btn btn-secondary btn-sm" style="margin-left:8px;" onclick="copyText(${JSON.stringify(r.reply_draft)})">Copy</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="margin-left:8px;" data-copy="${escapeHtml(r.reply_draft)}">Copy</button>
         </div>
       </div>
     `
