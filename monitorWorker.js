@@ -48,7 +48,11 @@ async function sendSlackAlert(webhookUrl, monitor, review) {
 
 async function sendEmailAlert(toEmail, monitor, review) {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey || !toEmail) return false;
+  if (!toEmail) return { ok: false, reason: 'No alert_email configured' };
+  if (!apiKey) {
+    console.warn('[Email Alert Skipped] RESEND_API_KEY is not set in .env');
+    return { ok: false, reason: 'RESEND_API_KEY not set in .env' };
+  }
 
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -58,9 +62,9 @@ async function sendEmailAlert(toEmail, monitor, review) {
         Authorization: `Bearer ${apiKey}`
       },
       body: JSON.stringify({
-        from: process.env.ALERT_FROM_EMAIL || 'alerts@trustguard.local',
+        from: process.env.ALERT_FROM_EMAIL || 'onboarding@resend.dev',
         to: [toEmail],
-        subject: `[TrustGuard] New ${review.rating}★ Review on ${monitor.business_name}`,
+        subject: `[TrustGuard] New ${review.rating}-Star Review on ${monitor.business_name}`,
         html: `
           <h2>New ${review.rating}-Star Review Detected</h2>
           <p><strong>Business:</strong> ${monitor.business_name}</p>
@@ -73,10 +77,15 @@ async function sendEmailAlert(toEmail, monitor, review) {
         `
       })
     });
-    return res.ok;
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      console.error('Email alert failed:', res.status, errText);
+      return { ok: false, reason: `Resend HTTP ${res.status}: ${errText}` };
+    }
+    return { ok: true };
   } catch (err) {
     console.error('Email alert failed:', err.message);
-    return false;
+    return { ok: false, reason: err.message };
   }
 }
 
@@ -122,7 +131,7 @@ async function runMonitorCycle() {
 
         // Dispatch alerts
         const slackSent = await sendSlackAlert(monitor.slack_webhook, monitor, newReview);
-        const emailSent = await sendEmailAlert(monitor.alert_email, monitor, newReview);
+        const emailResult = await sendEmailAlert(monitor.alert_email, monitor, newReview);
 
         db.alerts.unshift({
           id: uuidv4(),
@@ -130,7 +139,8 @@ async function runMonitorCycle() {
           review_id: newReview.id,
           business_name: monitor.business_name,
           rating: newReview.rating,
-          channels: [slackSent ? 'slack' : null, emailSent ? 'email' : null, 'dashboard'].filter(Boolean),
+          channels: [slackSent ? 'slack' : null, emailResult.ok ? 'email' : null, 'dashboard'].filter(Boolean),
+          email_error: emailResult.ok ? null : emailResult.reason,
           sent_at: new Date().toISOString()
         });
 
