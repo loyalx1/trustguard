@@ -58,9 +58,9 @@ function renderMonitors(monitors) {
           ${m.last_error ? `<div style="color:#fca5a5;font-size:12px;">Note: ${escapeHtml(m.last_error)}</div>` : ''}
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-secondary btn-sm" onclick="toggleMonitor('${m.id}', ${!m.active})">${m.active ? 'Stop' : 'Start'}</button>
-          <button class="btn btn-secondary btn-sm" onclick="selectPageFeed('${m.id}')">View Feed</button>
-          <button class="btn btn-secondary btn-sm" onclick="deleteMonitor('${m.id}')">Remove</button>
+          <button class="btn ${m.active ? 'btn-danger' : 'btn-primary'} btn-sm" onclick="toggleMonitor('${m.id}', ${!m.active})">${m.active ? 'Stop' : 'Start'}</button>
+          <button class="btn btn-success btn-sm" onclick="selectPageFeed('${m.id}')">View Feed</button>
+          <button class="btn btn-danger-light btn-sm" onclick="deleteMonitor('${m.id}')">Remove</button>
         </div>
       </div>
     `

@@ -132,6 +132,12 @@ input:focus, select:focus, textarea:focus {
 .btn-primary:hover { background: var(--primary-hover); }
 .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
 .btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-danger { background: #dc2626; color: #fff; }
+.btn-danger:hover { background: #b91c1c; }
+.btn-success { background: #059669; color: #fff; }
+.btn-success:hover { background: #047857; }
+.btn-danger-light { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+.btn-danger-light:hover { background: rgba(239, 68, 68, 0.3); }
 
 .hidden { display: none; }
 
