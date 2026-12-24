@@ -67,6 +67,7 @@ h2 { margin: 0 0 8px; font-size: 17px; }
 .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .stat-value { font-size: 26px; font-weight: 700; }
 .stat-value.highlight { color: var(--danger); }
+.stat-value.highlight-warning { color: var(--warning); }
 
 .two-col {
   display: grid;

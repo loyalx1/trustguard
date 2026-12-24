@@ -24,11 +24,13 @@ app.get('/api/health', (req, res) => {
 app.get('/api/dashboard', (req, res) => {
   const db = loadDb();
   const highRiskCount = db.reviews.filter((r) => r.violation_likelihood === 'High').length;
+  const mediumRiskCount = db.reviews.filter((r) => r.violation_likelihood === 'Medium').length;
   res.json({
     stats: {
       monitored_pages: db.monitors.filter((m) => m.active).length,
       negative_reviews_caught: db.reviews.length,
       high_removal_chance: highRiskCount,
+      medium_removal_chance: mediumRiskCount,
       alerts_sent: db.alerts.length
     },
     monitors: db.monitors,

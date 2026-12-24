@@ -7,6 +7,7 @@ async function fetchDashboard() {
   document.getElementById('statMonitors').textContent = data.stats.monitored_pages;
   document.getElementById('statReviews').textContent = data.stats.negative_reviews_caught;
   document.getElementById('statHighRisk').textContent = data.stats.high_removal_chance;
+  document.getElementById('statMediumRisk').textContent = data.stats.medium_removal_chance || 0;
   document.getElementById('statAlerts').textContent = data.stats.alerts_sent;
 
   populatePageFilter(data.monitors);
