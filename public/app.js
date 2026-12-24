@@ -1,4 +1,5 @@
 let allReviews = [];
+const draftStore = new Map();
 
 async function fetchDashboard() {
   const res = await fetch('/api/dashboard');
@@ -236,6 +237,28 @@ async function updateStatus(id, status) {
     body: JSON.stringify({ status })
   });
   fetchDashboard();
+}
+
+async function copyDraft(key, btn) {
+  const text = draftStore.get(key) || '';
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  const orig = btn.textContent;
+  btn.textContent = 'Copied!';
+  setTimeout(() => {
+    btn.textContent = orig;
+  }, 1500);
 }
 
 async function copyFromBtn(btn) {
