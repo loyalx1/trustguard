@@ -18,9 +18,12 @@ async function fetchHtml(url) {
   }
 
   if (zenRowsKey) {
-    const apiUrl = `https://api.zenrows.com/v1/?apikey=${encodeURIComponent(zenRowsKey)}&url=${encodeURIComponent(url)}`;
+    const apiUrl = `https://api.zenrows.com/v1/?apikey=${encodeURIComponent(zenRowsKey)}&url=${encodeURIComponent(url)}&js_render=true&premium_proxy=true`;
     const res = await fetch(apiUrl);
-    if (!res.ok) throw new Error(`ZenRows error (HTTP ${res.status})`);
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      throw new Error(`ZenRows error (HTTP ${res.status}): ${errBody.slice(0, 200)}`);
+    }
     return await res.text();
   }
 
