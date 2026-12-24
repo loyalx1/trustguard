@@ -89,6 +89,68 @@ async function sendEmailAlert(toEmail, monitor, review) {
   }
 }
 
+async function sendTelegramAlert(chatId, monitor, review) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token || !chatId) return false;
+
+  const stars = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
+  const text =
+    `🚨 *New ${review.rating}-Star Review (${stars})*\n` +
+    `*Business:* ${monitor.business_name}\n` +
+    `*Reviewer:* ${review.reviewer_name}\n` +
+    `*Removal Likelihood:* ${review.violation_likelihood} (${review.policy_category})\n\n` +
+    `*Review:*\n${review.review_text}\n\n` +
+    (review.dispute_draft ? `*Dispute Note:*\n${review.dispute_draft}\n\n` : '') +
+    `*Suggested Reply:*\n${review.reply_draft}`;
+
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: 'Markdown'
+      })
+    });
+    return res.ok;
+  } catch (err) {
+    console.error('Telegram alert failed:', err.message);
+    return false;
+  }
+}
+
+async function sendWhatsAppAlert(toNumber, monitor, review) {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const auth = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_WHATSAPP_FROM || 'whatsapp:+14155238886';
+  if (!sid || !auth || !toNumber) return false;
+
+  const to = toNumber.startsWith('whatsapp:') ? toNumber : `whatsapp:${toNumber}`;
+  const body =
+    `🚨 New ${review.rating}-Star Review on ${monitor.business_name}\n` +
+    `Reviewer: ${review.reviewer_name}\n` +
+    `Removal Chance: ${review.violation_likelihood} (${review.policy_category})\n\n` +
+    `Review: "${review.review_text}"\n\n` +
+    `Suggested Reply: ${review.reply_draft}`;
+
+  try {
+    const params = new URLSearchParams({ From: from, To: to, Body: body });
+    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Basic ' + Buffer.from(`${sid}:${auth}`).toString('base64'),
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: params.toString()
+    });
+    return res.ok;
+  } catch (err) {
+    console.error('WhatsApp alert failed:', err.message);
+    return false;
+  }
+}
+
 async function runMonitorCycle() {
   const db = loadDb();
   let newAlertsCount = 0;
@@ -132,6 +194,8 @@ async function runMonitorCycle() {
         // Dispatch alerts
         const slackSent = await sendSlackAlert(monitor.slack_webhook, monitor, newReview);
         const emailResult = await sendEmailAlert(monitor.alert_email, monitor, newReview);
+        const telegramSent = await sendTelegramAlert(monitor.telegram_chat_id, monitor, newReview);
+        const whatsappSent = await sendWhatsAppAlert(monitor.whatsapp_number, monitor, newReview);
 
         db.alerts.unshift({
           id: uuidv4(),
@@ -139,7 +203,13 @@ async function runMonitorCycle() {
           review_id: newReview.id,
           business_name: monitor.business_name,
           rating: newReview.rating,
-          channels: [slackSent ? 'slack' : null, emailResult.ok ? 'email' : null, 'dashboard'].filter(Boolean),
+          channels: [
+            slackSent ? 'slack' : null,
+            emailResult.ok ? 'email' : null,
+            telegramSent ? 'telegram' : null,
+            whatsappSent ? 'whatsapp' : null,
+            'dashboard'
+          ].filter(Boolean),
           email_error: emailResult.ok ? null : emailResult.reason,
           sent_at: new Date().toISOString()
         });

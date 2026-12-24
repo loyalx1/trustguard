@@ -55,6 +55,8 @@ function renderMonitors(monitors) {
             Stars: ${(m.alert_stars || [1, 2, 3]).map((s) => s + '★').join(', ')}
             ${m.slack_webhook ? ' • Slack' : ''}
             ${m.alert_email ? ' • Email' : ''}
+            ${m.telegram_chat_id ? ' • Telegram' : ''}
+            ${m.whatsapp_number ? ' • WhatsApp' : ''}
             ${m.last_checked ? ` • Last check: ${new Date(m.last_checked).toLocaleTimeString()}` : ''}
           </div>
           ${m.last_error ? `<div style="color:#fca5a5;font-size:12px;">Note: ${escapeHtml(m.last_error)}</div>` : ''}
@@ -194,6 +196,8 @@ document.getElementById('monitorForm').addEventListener('submit', async (e) => {
       business_url: document.getElementById('bizUrl').value,
       alert_email: document.getElementById('alertEmail').value,
       slack_webhook: document.getElementById('slackWebhook').value,
+      telegram_chat_id: document.getElementById('telegramChatId').value,
+      whatsapp_number: document.getElementById('whatsappNumber').value,
       alert_stars
     })
   });

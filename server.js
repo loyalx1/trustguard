@@ -41,7 +41,7 @@ app.get('/api/dashboard', (req, res) => {
 
 // Add a Trustpilot page to 24/7 monitor
 app.post('/api/monitors', (req, res) => {
-  const { business_name, business_url, alert_email, slack_webhook, alert_stars } = req.body;
+  const { business_name, business_url, alert_email, slack_webhook, telegram_chat_id, whatsapp_number, alert_stars } = req.body;
   if (!business_name || !business_url) {
     return res.status(400).json({ error: 'business_name and business_url are required' });
   }
@@ -53,6 +53,8 @@ app.post('/api/monitors', (req, res) => {
     business_url: business_url.trim(),
     alert_email: (alert_email || '').trim(),
     slack_webhook: (slack_webhook || '').trim(),
+    telegram_chat_id: (telegram_chat_id || '').trim(),
+    whatsapp_number: (whatsapp_number || '').trim(),
     alert_stars: Array.isArray(alert_stars) && alert_stars.length ? alert_stars : [1, 2, 3],
     active: true,
     last_checked: null,
