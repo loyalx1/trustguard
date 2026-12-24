@@ -173,6 +173,35 @@ cron.schedule('*/15 * * * *', async () => {
   }
 });
 
+// Test email delivery directly
+app.post('/api/test-email', async (req, res) => {
+  const { to } = req.body;
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!to) return res.status(400).json({ error: 'Recipient email (to) is required' });
+  if (!apiKey) return res.status(400).json({ error: 'RESEND_API_KEY is not set in .env' });
+
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        from: process.env.ALERT_FROM_EMAIL || 'onboarding@resend.dev',
+        to: [to],
+        subject: '[TrustGuard] Test Email Alert',
+        html: '<p>Your TrustGuard email alerts are working!</p>'
+      })
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) return res.status(r.status).json({ ok: false, error: data });
+    res.json({ ok: true, data });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`TrustGuard running on http://localhost:${PORT}`);
 });
