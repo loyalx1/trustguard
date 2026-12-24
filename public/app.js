@@ -238,8 +238,25 @@ async function updateStatus(id, status) {
   fetchDashboard();
 }
 
-function copyText(text) {
-  navigator.clipboard.writeText(text);
+async function copyFromBtn(btn) {
+  const text = btn.dataset.copy || '';
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  const orig = btn.textContent;
+  btn.textContent = 'Copied!';
+  setTimeout(() => {
+    btn.textContent = orig;
+  }, 1500);
 }
 
 function escapeHtml(str) {
