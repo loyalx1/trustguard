@@ -63,6 +63,21 @@ app.post('/api/monitors', (req, res) => {
   res.status(201).json(monitor);
 });
 
+// Toggle or update monitor active state
+app.patch('/api/monitors/:id', (req, res) => {
+  const db = loadDb();
+  const monitor = db.monitors.find((m) => m.id === req.params.id);
+  if (!monitor) return res.status(404).json({ error: 'Monitor not found' });
+
+  if (typeof req.body.active === 'boolean') {
+    monitor.active = req.body.active;
+  } else {
+    monitor.active = !monitor.active;
+  }
+  saveDb(db);
+  res.json(monitor);
+});
+
 // Delete a monitor
 app.delete('/api/monitors/:id', (req, res) => {
   const db = loadDb();

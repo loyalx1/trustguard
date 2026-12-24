@@ -44,7 +44,10 @@ function renderMonitors(monitors) {
       (m) => `
       <div class="item-row">
         <div>
-          <strong>${escapeHtml(m.business_name)}</strong>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <strong>${escapeHtml(m.business_name)}</strong>
+            <span class="badge ${m.active ? 'badge-Low' : 'badge-Medium'}">${m.active ? 'Active 24/7' : 'Paused'}</span>
+          </div>
           <div class="muted">${escapeHtml(m.business_url)}</div>
           <div class="muted">
             Stars: ${(m.alert_stars || [1, 2, 3]).map((s) => s + '★').join(', ')}
@@ -54,7 +57,8 @@ function renderMonitors(monitors) {
           </div>
           ${m.last_error ? `<div style="color:#fca5a5;font-size:12px;">Note: ${escapeHtml(m.last_error)}</div>` : ''}
         </div>
-        <div style="display:flex;gap:6px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="toggleMonitor('${m.id}', ${!m.active})">${m.active ? 'Stop' : 'Start'}</button>
           <button class="btn btn-secondary btn-sm" onclick="selectPageFeed('${m.id}')">View Feed</button>
           <button class="btn btn-secondary btn-sm" onclick="deleteMonitor('${m.id}')">Remove</button>
         </div>
@@ -209,6 +213,15 @@ document.getElementById('runMonitorBtn').addEventListener('click', async () => {
 
 document.getElementById('pageFilter').addEventListener('change', renderReviews);
 document.getElementById('statusFilter').addEventListener('change', renderReviews);
+
+async function toggleMonitor(id, active) {
+  await fetch(`/api/monitors/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ active })
+  });
+  fetchDashboard();
+}
 
 async function deleteMonitor(id) {
   await fetch(`/api/monitors/${id}`, { method: 'DELETE' });
